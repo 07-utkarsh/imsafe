@@ -31,6 +31,7 @@ function RootLayoutNav() {
       }}
     >
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
     </Stack>
   );
 }

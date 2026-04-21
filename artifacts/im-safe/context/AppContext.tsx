@@ -32,6 +32,7 @@ type AppContextValue = {
   removeContact: (id: string) => Promise<void>;
   setPrimaryContact: (id: string) => Promise<void>;
   updateProfile: (patch: Partial<Profile>) => Promise<void>;
+  signOut: () => Promise<void>;
   seedIfNeeded: (lat: number, lng: number) => Promise<void>;
 };
 
@@ -121,6 +122,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [profile],
   );
 
+  const signOut = useCallback(async () => {
+    const next: Profile = { ...profile, signedIn: false };
+    setProfile(next);
+    await saveProfile(next);
+  }, [profile]);
+
   const seedIfNeeded = useCallback(async (lat: number, lng: number) => {
     const seeded = await seedNearby(lat, lng);
     setReviews((prev) => (prev.length === 0 ? seeded : prev));
@@ -138,6 +145,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       removeContact,
       setPrimaryContact,
       updateProfile,
+      signOut,
       seedIfNeeded,
     }),
     [
@@ -151,6 +159,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       removeContact,
       setPrimaryContact,
       updateProfile,
+      signOut,
       seedIfNeeded,
     ],
   );

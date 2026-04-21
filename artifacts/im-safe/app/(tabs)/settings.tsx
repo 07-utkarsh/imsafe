@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -24,7 +25,7 @@ const HOLD_OPTIONS = [
 export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { profile, updateProfile, contacts, reviews } = useApp();
+  const { profile, updateProfile, signOut, contacts, reviews } = useApp();
   const [name, setName] = useState(profile.name ?? "");
   const [savedHint, setSavedHint] = useState(false);
 
@@ -185,6 +186,26 @@ export default function SettingsScreen() {
         />
       </View>
 
+      <Pressable
+        onPress={async () => {
+          await signOut();
+          router.replace("/sign-in");
+        }}
+        style={({ pressed }) => [
+          styles.logoutBtn,
+          {
+            borderColor: colors.unsafe,
+            backgroundColor: colors.unsafeSoft,
+            opacity: pressed ? 0.85 : 1,
+          },
+        ]}
+      >
+        <Feather name="log-out" size={16} color={colors.unsafe} />
+        <Text style={[styles.logoutLabel, { color: colors.unsafe }]}>
+          Sign out
+        </Text>
+      </Pressable>
+
       <Text style={[styles.footer, { color: colors.mutedForeground }]}>
         I'm Safe · stay aware, stay together.
       </Text>
@@ -296,6 +317,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     marginTop: -2,
+  },
+  logoutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    marginTop: 12,
+  },
+  logoutLabel: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 14,
   },
   footer: {
     fontFamily: "Inter_500Medium",

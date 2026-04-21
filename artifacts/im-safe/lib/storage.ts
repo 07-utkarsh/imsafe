@@ -21,6 +21,8 @@ export type Contact = {
 
 export type Profile = {
   name?: string;
+  phone?: string;
+  signedIn?: boolean;
   sosHoldDurationMs: number;
 };
 

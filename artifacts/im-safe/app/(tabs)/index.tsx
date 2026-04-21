@@ -17,24 +17,19 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { PermissionScreen } from "@/components/PermissionScreen";
 import { ReviewCard } from "@/components/ReviewCard";
 import { SafetyMap } from "@/components/SafetyMap";
-import { SosButton } from "@/components/SosButton";
-import { SosConfirmModal } from "@/components/SosConfirmModal";
 import { SubmitReviewSheet } from "@/components/SubmitReviewSheet";
 import { useApp } from "@/context/AppContext";
 import { useLocation } from "@/context/LocationContext";
 import { useColors } from "@/hooks/useColors";
 import { aggregateSafety, distanceMeters } from "@/lib/geo";
-import { triggerSos } from "@/lib/sos";
 import { Rating } from "@/lib/storage";
 
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { coords, status, placeLabel, request, refresh } = useLocation();
-  const { reviews, contacts, profile, addReview, seedIfNeeded, hydrated } =
-    useApp();
+  const { reviews, profile, addReview, seedIfNeeded, hydrated } = useApp();
   const [submitOpen, setSubmitOpen] = useState(false);
-  const [sosOpen, setSosOpen] = useState(false);
 
   useEffect(() => {
     if (coords && hydrated && reviews.length === 0) {
@@ -67,19 +62,6 @@ export default function HomeScreen() {
     });
   };
 
-  const onSos = async () => {
-    const c = (await refresh()) ?? coords;
-    if (!c) return;
-    await triggerSos(contacts, c, profile.name);
-    setSosOpen(true);
-  };
-
-  const onResendSos = async () => {
-    const c = (await refresh()) ?? coords;
-    if (!c) return;
-    await triggerSos(contacts, c, profile.name);
-  };
-
   if (status === "denied" || status === "error" || status === "requesting") {
     if (status !== "requesting" || !coords) {
       return <PermissionScreen status={status} onRetry={request} />;
@@ -89,7 +71,7 @@ export default function HomeScreen() {
   const screenH = Dimensions.get("window").height;
   const peekHeight = Math.min(360, screenH * 0.4);
   const expandedHeight = Math.min(screenH * 0.78, screenH - 100);
-  const tabHeight = Platform.OS === "web" ? 84 : 0;
+  const tabHeight = Platform.OS === "web" ? 96 : 0;
 
   const safetyAccent =
     safety.rating === "safe"
@@ -132,16 +114,6 @@ export default function HomeScreen() {
         >
           <Feather name="user" size={18} color={colors.foreground} />
         </Pressable>
-      </View>
-
-      <View
-        style={[
-          styles.sosWrap,
-          { bottom: peekHeight + tabHeight + 14 },
-        ]}
-        pointerEvents="box-none"
-      >
-        <SosButton holdMs={profile.sosHoldDurationMs} onTrigger={onSos} />
       </View>
 
       <BottomSheet peekHeight={peekHeight} expandedHeight={expandedHeight}>
@@ -227,13 +199,6 @@ export default function HomeScreen() {
         onClose={() => setSubmitOpen(false)}
         onSubmit={onSubmitReview}
         placeLabel={placeLabel}
-      />
-      <SosConfirmModal
-        visible={sosOpen}
-        onClose={() => setSosOpen(false)}
-        onResend={onResendSos}
-        contactsCount={contacts.length}
-        locationLabel={placeLabel}
       />
     </View>
   );
