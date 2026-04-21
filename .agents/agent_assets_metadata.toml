@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "_4toUY8HT4nXQSu2w9wY7"
+uri = "file://artifacts/im-safe/assets/images/icon.png"
+type = "image"
+title = "im-safe-icon"

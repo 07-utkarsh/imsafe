@@ -1,0 +1,93 @@
+Create a full-stack Android application called “I’m Safe” focused on women’s safety, with real-time emergency response, live location tracking, and community-based safety reviews.
+
+MAIN SCREEN UI (VERY IMPORTANT):
+Design the main screen with a vertical layout:
+
+1. TOP SECTION (Map - ~50% of screen):
+- Integrate Google Maps
+- Show user’s live location
+- Display safety zones using markers or heatmap:
+  - Safe (green)
+  - Moderate (yellow)
+  - Unsafe (red)
+- Update map dynamically based on nearby data
+
+2. MIDDLE SECTION (Scrollable Reviews Panel):
+- A bottom sliding panel (like Google Maps UI)
+- Displays real-time reviews and comments for the current location
+- Each review card must include:
+  - Safety rating (Safe / Moderate / Unsafe)
+  - User comment
+  - Timestamp (e.g., “5 min ago”)
+- Reviews should be fetched based on user’s current GPS location
+- Panel should be scrollable and smoothly expandable/collapsible
+
+3. BOTTOM SECTION (Submit Review):
+- A fixed section below reviews for submitting feedback
+- Include:
+  - Safety rating selector (3 options: Safe, Moderate, Unsafe)
+  - Text input for comment
+  - Submit button
+- On submit:
+  - Capture current GPS location
+  - Save review with location, rating, comment, and timestamp
+  - Immediately update reviews list and map
+
+CORE FEATURES:
+- SOS Emergency Button:
+  - Prominent button on screen (floating or fixed)
+  - Activated by long press (2 seconds)
+  - On trigger:
+    - Fetch current GPS location
+    - Send alerts to emergency contacts via:
+      - SMS (Twilio)
+      - Push notifications (Firebase)
+      - Email
+    - Include live location link in alerts
+
+- Live Location Tracking:
+  - Continuously track and update user location on map
+
+- Safety Hotspot System:
+  - Aggregate user reviews to mark unsafe areas
+  - Reflect changes visually on map in real time
+
+- Emergency Contacts:
+  - Add, edit, delete contacts
+  - Store in backend
+  - Used during SOS alerts
+
+- Authentication:
+  - Google Sign-In (OAuth)
+  - JWT-based session handling
+
+BACKEND REQUIREMENTS:
+- Use Node.js with Express
+- Create REST APIs for:
+  - User authentication
+  - SOS alert handling
+  - Review submission
+  - Fetching location-based reviews
+  - Emergency contacts management
+
+DATABASE:
+- Use MongoDB
+- Store:
+  - Users
+  - Reviews (with geolocation coordinates)
+  - Emergency contacts
+- Use geospatial indexing for location-based queries
+
+SERVICES:
+- Firebase for push notifications
+- Twilio for SMS alerts
+- Optional email service for alerts
+
+UI/UX REQUIREMENTS:
+- Clean, modern, and user-friendly design
+- Smooth animations and transitions
+- Bottom sliding panel behavior for reviews
+- Responsive layout for different screen sizes
+
+GOAL:
+Build a functional, real-time, and interactive safety app where users can view safety information of their current location, read community reviews, submit feedback, and quickly trigger emergency alerts when needed.
