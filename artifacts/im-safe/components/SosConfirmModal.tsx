@@ -1,119 +1,315 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import React from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useColors } from "@/hooks/useColors";
+import { Contact } from "@/lib/storage";
+
+export type SosActions = {
+  onResendSms: () => void;
+  onCallPrimary: () => void;
+  onWhatsAppPrimary: () => void;
+  onSystemShare: () => void;
+  onCopy: () => void;
+};
 
 export function SosConfirmModal({
   visible,
   onClose,
-  onResend,
-  contactsCount,
+  contacts,
+  primaryContact,
   locationLabel,
+  smsStatus,
+  copied,
+  actions,
 }: {
   visible: boolean;
   onClose: () => void;
-  onResend: () => void;
-  contactsCount: number;
+  contacts: Contact[];
+  primaryContact: Contact | null;
   locationLabel: string | null;
+  smsStatus: "sent" | "cancelled" | "unavailable" | "unknown";
+  copied: boolean;
+  actions: SosActions;
 }) {
   const colors = useColors();
+
+  const smsHeadline =
+    smsStatus === "sent"
+      ? "Message sent"
+      : smsStatus === "cancelled"
+        ? "Message cancelled — try again"
+        : smsStatus === "unavailable"
+          ? "SMS not available on this device"
+          : contacts.length > 0
+            ? `Message ready for ${contacts.length} contact${contacts.length === 1 ? "" : "s"}`
+            : "Add contacts to alert your circle";
+
+  const smsBody =
+    smsStatus === "sent"
+      ? "Your live location has been delivered."
+      : smsStatus === "cancelled"
+        ? "Tap Resend below to try again."
+        : smsStatus === "unavailable"
+          ? "Use one of the channels below to broadcast your alert."
+          : "Tap Send in your messaging app to deliver to everyone at once.";
+
   return (
     <Modal visible={visible} animationType="fade" transparent>
       <View style={[styles.wrap, { backgroundColor: colors.overlay }]}>
         <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <View style={[styles.iconWrap, { backgroundColor: colors.sos }]}>
-            <MaterialCommunityIcons
-              name="shield-check"
-              size={36}
-              color="#FFFFFF"
-            />
-          </View>
-          <Text style={[styles.title, { color: colors.foreground }]}>
-            Alert prepared
-          </Text>
-          <Text style={[styles.body, { color: colors.mutedForeground }]}>
-            {contactsCount > 0
-              ? `Your message app opened with your live location ready to send to ${contactsCount} trusted contact${contactsCount === 1 ? "" : "s"}.`
-              : "Your message app opened with your live location. Add emergency contacts so we can preselect recipients next time."}
-          </Text>
-          {locationLabel ? (
-            <View style={[styles.locRow, { backgroundColor: colors.muted }]}>
-              <Feather name="map-pin" size={14} color={colors.primary} />
-              <Text style={[styles.locText, { color: colors.foreground }]}>
-                {locationLabel}
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <View style={styles.header}>
+              <View style={[styles.iconWrap, { backgroundColor: colors.sos }]}>
+                <MaterialCommunityIcons
+                  name="shield-check"
+                  size={32}
+                  color="#FFFFFF"
+                />
+              </View>
+              <Text style={[styles.title, { color: colors.foreground }]}>
+                Alert in motion
+              </Text>
+              <Text style={[styles.body, { color: colors.mutedForeground }]}>
+                Reach your trusted circle through every available channel.
               </Text>
             </View>
-          ) : null}
-          <View style={styles.actions}>
+
+            {locationLabel ? (
+              <View style={[styles.locRow, { backgroundColor: colors.muted }]}>
+                <Feather name="map-pin" size={14} color={colors.primary} />
+                <Text
+                  style={[styles.locText, { color: colors.foreground }]}
+                  numberOfLines={1}
+                >
+                  {locationLabel}
+                </Text>
+              </View>
+            ) : null}
+
+            <ChannelCard
+              icon="message-square"
+              tone={smsStatus === "sent" ? "ok" : "primary"}
+              title={smsHeadline}
+              body={smsBody}
+              actionLabel={smsStatus === "sent" ? "Resend" : "Send again"}
+              onPress={actions.onResendSms}
+              disabled={contacts.length === 0}
+            />
+
+            <ChannelCard
+              icon="phone-call"
+              tone="sos"
+              title={
+                primaryContact
+                  ? `Call ${primaryContact.name}`
+                  : "Add a primary contact to enable calling"
+              }
+              body={
+                primaryContact
+                  ? `Auto-dial ${primaryContact.phone}.`
+                  : "Star a contact in the Contacts tab to make them primary."
+              }
+              actionLabel="Call now"
+              onPress={actions.onCallPrimary}
+              disabled={!primaryContact}
+            />
+
+            <ChannelCard
+              icon="message-circle"
+              tone="ok"
+              title={
+                primaryContact
+                  ? `WhatsApp ${primaryContact.name}`
+                  : "WhatsApp share"
+              }
+              body="Open WhatsApp pre-filled with your live location."
+              actionLabel="Open WhatsApp"
+              onPress={actions.onWhatsAppPrimary}
+              disabled={!primaryContact}
+            />
+
+            <ChannelCard
+              icon="share-2"
+              tone="primary"
+              title="Share to any app"
+              body="Use the system share sheet for Telegram, Signal, email, and more."
+              actionLabel="Open share"
+              onPress={actions.onSystemShare}
+            />
+
             <Pressable
-              onPress={onResend}
+              onPress={actions.onCopy}
               style={({ pressed }) => [
-                styles.btn,
+                styles.copyRow,
                 {
                   backgroundColor: colors.muted,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
-              <Feather name="refresh-cw" size={16} color={colors.foreground} />
+              <Feather
+                name={copied ? "check" : "copy"}
+                size={15}
+                color={copied ? colors.safe : colors.foreground}
+              />
               <Text
-                style={[styles.btnLabel, { color: colors.foreground }]}
+                style={[
+                  styles.copyLabel,
+                  { color: copied ? colors.safe : colors.foreground },
+                ]}
               >
-                Resend
+                {copied ? "Alert copied to clipboard" : "Copy alert text"}
               </Text>
             </Pressable>
+
             <Pressable
               onPress={onClose}
               style={({ pressed }) => [
-                styles.btn,
-                {
-                  backgroundColor: colors.primary,
-                  opacity: pressed ? 0.9 : 1,
-                  flex: 1,
-                },
+                styles.done,
+                { backgroundColor: colors.primary, opacity: pressed ? 0.9 : 1 },
               ]}
             >
-              <Text style={[styles.btnLabel, { color: "#FFFFFF" }]}>Done</Text>
+              <Text style={styles.doneLabel}>Done</Text>
             </Pressable>
-          </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>
   );
 }
 
+function ChannelCard({
+  icon,
+  tone,
+  title,
+  body,
+  actionLabel,
+  onPress,
+  disabled,
+}: {
+  icon: keyof typeof Feather.glyphMap;
+  tone: "ok" | "warn" | "sos" | "primary";
+  title: string;
+  body: string;
+  actionLabel: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const colors = useColors();
+  const palette = {
+    ok: { bg: colors.safeSoft, fg: colors.safe },
+    warn: { bg: colors.moderateSoft, fg: colors.moderate },
+    sos: { bg: colors.unsafeSoft, fg: colors.sos },
+    primary: { bg: colors.secondary, fg: colors.primary },
+  }[tone];
+  return (
+    <View
+      style={[
+        cardStyles.wrap,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          opacity: disabled ? 0.6 : 1,
+        },
+      ]}
+    >
+      <View style={[cardStyles.iconWrap, { backgroundColor: palette.bg }]}>
+        <Feather name={icon} size={16} color={palette.fg} />
+      </View>
+      <View style={cardStyles.body}>
+        <Text style={[cardStyles.title, { color: colors.foreground }]}>
+          {title}
+        </Text>
+        <Text style={[cardStyles.text, { color: colors.mutedForeground }]}>
+          {body}
+        </Text>
+        <Pressable
+          onPress={onPress}
+          disabled={disabled}
+          style={({ pressed }) => [
+            cardStyles.action,
+            {
+              backgroundColor: palette.fg,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
+          <Text style={cardStyles.actionLabel}>{actionLabel}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const cardStyles = StyleSheet.create({
+  wrap: {
+    flexDirection: "row",
+    gap: 12,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginTop: 10,
+  },
+  iconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  body: { flex: 1, gap: 4 },
+  title: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
+  text: { fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 17 },
+  action: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    marginTop: 6,
+  },
+  actionLabel: {
+    color: "#FFFFFF",
+    fontFamily: "Inter_700Bold",
+    fontSize: 12,
+    letterSpacing: 0.3,
+  },
+});
+
 const styles = StyleSheet.create({
   wrap: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 28,
+    padding: 20,
   },
   card: {
     width: "100%",
-    maxWidth: 380,
+    maxWidth: 420,
+    maxHeight: "90%",
     borderRadius: 28,
-    padding: 24,
-    alignItems: "center",
-    gap: 14,
+    padding: 20,
   },
+  header: { alignItems: "center", gap: 8, paddingBottom: 4 },
   iconWrap: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 4,
   },
-  title: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 22,
-    textAlign: "center",
-  },
+  title: { fontFamily: "Inter_700Bold", fontSize: 22, textAlign: "center" },
   body: {
     fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: "center",
   },
   locRow: {
@@ -123,28 +319,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
+    alignSelf: "center",
+    marginTop: 12,
+    marginBottom: 4,
+    maxWidth: "90%",
   },
-  locText: {
-    fontFamily: "Inter_500Medium",
-    fontSize: 13,
-  },
-  actions: {
-    flexDirection: "row",
-    gap: 10,
-    width: "100%",
-    marginTop: 8,
-  },
-  btn: {
+  locText: { fontFamily: "Inter_500Medium", fontSize: 13, flexShrink: 1 },
+  copyRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 12,
+  },
+  copyLabel: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
+  done: {
     paddingVertical: 14,
     borderRadius: 14,
+    alignItems: "center",
+    marginTop: 12,
   },
-  btnLabel: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 14,
-  },
+  doneLabel: { color: "#FFFFFF", fontFamily: "Inter_700Bold", fontSize: 15 },
 });

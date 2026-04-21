@@ -1,5 +1,5 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -14,7 +14,14 @@ import { SosConfirmModal } from "@/components/SosConfirmModal";
 import { useApp } from "@/context/AppContext";
 import { useLocation } from "@/context/LocationContext";
 import { useColors } from "@/hooks/useColors";
-import { triggerSos } from "@/lib/sos";
+import {
+  broadcastSos,
+  buildSosPayload,
+  callContact,
+  copyAlert,
+  shareViaSystem,
+  shareViaWhatsApp,
+} from "@/lib/sos";
 
 export default function SosScreen() {
   const colors = useColors();
@@ -22,18 +29,62 @@ export default function SosScreen() {
   const { contacts, profile } = useApp();
   const { coords, refresh, placeLabel } = useLocation();
   const [open, setOpen] = useState(false);
+  const [smsStatus, setSmsStatus] = useState<
+    "sent" | "cancelled" | "unavailable" | "unknown"
+  >("unknown");
+  const [copied, setCopied] = useState(false);
+
+  const primary = useMemo(
+    () => contacts.find((c) => c.isPrimary) ?? contacts[0] ?? null,
+    [contacts],
+  );
+
+  const currentPayload = async () => {
+    const c = (await refresh()) ?? coords;
+    if (!c) return null;
+    return buildSosPayload(contacts, c, profile.name);
+  };
 
   const onTrigger = async () => {
-    const c = (await refresh()) ?? coords;
-    if (!c) return;
-    await triggerSos(contacts, c, profile.name);
+    const payload = await currentPayload();
+    if (!payload) return;
+    const result = await broadcastSos(payload);
+    setSmsStatus(result.sms);
+    setCopied(result.clipboard);
     setOpen(true);
   };
 
-  const onResend = async () => {
-    const c = (await refresh()) ?? coords;
-    if (!c) return;
-    await triggerSos(contacts, c, profile.name);
+  const onResendSms = async () => {
+    const payload = await currentPayload();
+    if (!payload) return;
+    const result = await broadcastSos(payload);
+    setSmsStatus(result.sms);
+    setCopied(result.clipboard);
+  };
+
+  const onCallPrimary = async () => {
+    if (!primary) return;
+    await callContact(primary.phone);
+  };
+
+  const onWhatsAppPrimary = async () => {
+    if (!primary) return;
+    const payload = await currentPayload();
+    if (!payload) return;
+    await shareViaWhatsApp(primary.phone, payload.message);
+  };
+
+  const onSystemShare = async () => {
+    const payload = await currentPayload();
+    if (!payload) return;
+    await shareViaSystem(payload.message);
+  };
+
+  const onCopy = async () => {
+    const payload = await currentPayload();
+    if (!payload) return;
+    const ok = await copyAlert(payload.message);
+    setCopied(ok);
   };
 
   return (
@@ -55,8 +106,8 @@ export default function SosScreen() {
         Send an SOS
       </Text>
       <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-        Press and hold the button. Your live location will be shared with your
-        emergency contacts.
+        Press and hold to broadcast your live location to every trusted contact
+        through SMS, WhatsApp, calls, and any app on your phone.
       </Text>
 
       <View style={styles.buttonStage}>
@@ -78,10 +129,8 @@ export default function SosScreen() {
           body={
             contacts.length === 0
               ? "Add at least one trusted contact so help knows where to find you."
-              : `We'll text everyone in your circle.${
-                  contacts.find((c) => c.isPrimary)
-                    ? ` Primary: ${contacts.find((c) => c.isPrimary)!.name}.`
-                    : ""
+              : `Everyone in your circle gets the same SMS in one go.${
+                  primary ? ` Primary: ${primary.name}.` : ""
                 }`
           }
           tone={contacts.length === 0 ? "warn" : "ok"}
@@ -92,16 +141,21 @@ export default function SosScreen() {
           title={coords ? placeLabel ?? "Location ready" : "Waiting for location"}
           body={
             coords
-              ? "Your live coordinates will be attached as a Google Maps link."
+              ? "Your live coordinates ride along as a Google Maps link."
               : "We need your location to share where you are."
           }
           tone={coords ? "ok" : "warn"}
         />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <StatusRow
+          icon="radio"
+          title="Multi-channel broadcast"
+          body="SMS to all contacts at once · auto-dial primary · WhatsApp · share to any app · auto-copied to clipboard."
+          tone="ok"
+        />
       </View>
 
-      <View
-        style={[styles.tipCard, { backgroundColor: colors.secondary }]}
-      >
+      <View style={[styles.tipCard, { backgroundColor: colors.secondary }]}>
         <MaterialCommunityIcons
           name="information-outline"
           size={18}
@@ -115,9 +169,18 @@ export default function SosScreen() {
       <SosConfirmModal
         visible={open}
         onClose={() => setOpen(false)}
-        onResend={onResend}
-        contactsCount={contacts.length}
+        contacts={contacts}
+        primaryContact={primary}
         locationLabel={placeLabel}
+        smsStatus={smsStatus}
+        copied={copied}
+        actions={{
+          onResendSms,
+          onCallPrimary,
+          onWhatsAppPrimary,
+          onSystemShare,
+          onCopy,
+        }}
       />
     </ScrollView>
   );
@@ -173,41 +236,28 @@ const statusStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: 24,
-    gap: 12,
-  },
+  content: { paddingHorizontal: 24, gap: 12 },
   eyebrow: {
     fontFamily: "Inter_700Bold",
     fontSize: 12,
     letterSpacing: 1.2,
     textTransform: "uppercase",
   },
-  title: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 28,
-    marginTop: -2,
-  },
+  title: { fontFamily: "Inter_700Bold", fontSize: 28, marginTop: -2 },
   subtitle: {
     fontFamily: "Inter_400Regular",
     fontSize: 14,
     lineHeight: 21,
     marginBottom: 4,
   },
-  buttonStage: {
-    alignItems: "center",
-    paddingVertical: 28,
-  },
+  buttonStage: { alignItems: "center", paddingVertical: 28 },
   statusCard: {
     borderRadius: 18,
     borderWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 4,
   },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginHorizontal: 0,
-  },
+  divider: { height: StyleSheet.hairlineWidth },
   tipCard: {
     flexDirection: "row",
     alignItems: "center",

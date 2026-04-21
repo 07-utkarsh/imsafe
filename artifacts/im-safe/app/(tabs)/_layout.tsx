@@ -1,7 +1,8 @@
-import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Redirect, Tabs } from "expo-router";
 import React from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet } from "react-native";
+import { SosTabButton } from "@/components/SosTabButton";
 import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -35,6 +36,7 @@ export default function TabLayout() {
           height: isWeb ? 96 : 88,
           paddingTop: 8,
           paddingBottom: isWeb ? 14 : 22,
+          overflow: "visible",
         },
       }}
     >
@@ -59,29 +61,18 @@ export default function TabLayout() {
       <Tabs.Screen
         name="sos"
         options={{
-          title: "SOS",
-          tabBarLabelStyle: {
-            fontFamily: "Inter_700Bold",
-            fontSize: 11,
-            color: colors.sos,
-            marginTop: 2,
+          title: "",
+          tabBarLabel: () => null,
+          tabBarItemStyle: {
+            paddingTop: 0,
+            paddingBottom: 0,
+            justifyContent: "flex-start",
           },
-          tabBarIcon: ({ focused }) => (
-            <View
-              style={[
-                tabStyles.sosIcon,
-                {
-                  backgroundColor: colors.sos,
-                  borderColor: focused ? colors.sosDeep : "transparent",
-                },
-              ]}
-            >
-              <MaterialCommunityIcons
-                name="shield-alert"
-                size={20}
-                color="#FFFFFF"
-              />
-            </View>
+          tabBarButton: (props) => (
+            <SosTabButton
+              onPress={props.onPress as any}
+              focused={!!props.accessibilityState?.selected}
+            />
           ),
         }}
       />
@@ -97,23 +88,3 @@ export default function TabLayout() {
     </Tabs>
   );
 }
-
-const tabStyles = StyleSheet.create({
-  sosIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    ...(Platform.OS === "web"
-      ? { boxShadow: "0 4px 12px rgba(225,29,72,0.35)" }
-      : {
-          shadowColor: "#E11D48",
-          shadowOpacity: 0.4,
-          shadowRadius: 8,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: 6,
-        }),
-  },
-});

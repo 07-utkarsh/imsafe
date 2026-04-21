@@ -1,0 +1,74 @@
+Create a full-stack Android application called “I’m Safe” focused on women’s safety using real-time emergency response, live location tracking, and community-driven safety intelligence.
+
+MAIN SCREEN UI:
+- Top: Google Map (~50% screen) showing:
+  - User’s live location
+  - Safety zones (safe, moderate, unsafe)
+- Below map: Scrollable panel showing real-time reviews and safety updates of the current area
+  - Each item includes safety rating, comment, timestamp
+- Below reviews: Section to submit a review with:
+  - Safety rating (safe/moderate/unsafe)
+  - Comment input
+  - Submit button
+
+CORE FEATURES:
+- SOS emergency button (long press)
+  - Fetch GPS location
+  - Send alerts via SMS (Twilio), push notifications (Firebase), and email
+  - Start live tracking
+  - Trigger auto audio recording
+
+- Live location tracking on map
+
+- Safety hotspot system:
+  - Based on user reviews and reports
+  - Update map dynamically
+
+- Emergency contacts management
+
+- Authentication:
+  - Google Sign-In
+  - JWT-based sessions
+
+UNIQUE FEATURES:
+- Live Safety Feed:
+  - Show recent incidents and updates in real time
+
+- Trusted Review System:
+  - Verified users
+  - Ability to report fake reviews
+
+- Low Network Mode:
+  - Store alerts and send when network returns
+  - SMS fallback system
+
+- Privacy-first design:
+  - User controls data sharing
+  - Secure communication
+
+- Smart Safety Suggestions:
+  - Suggest safer routes
+  - Warn about unsafe areas
+
+- Community Response:
+  - Option to alert nearby trusted users
+
+- Calm Mode:
+  - Show guidance instructions during emergency
+
+BACKEND:
+- Node.js + Express REST APIs
+
+DATABASE:
+- MongoDB with geospatial queries
+
+SERVICES:
+- Firebase (notifications)
+- Twilio (SMS)
+
+UI:
+- Clean, modern, smooth animations
+- Bottom sliding panel (like Google Maps)
+
+GOAL:
+Build a real-time, intelligent, and community-driven safety app that not only responds to emergencies but also helps prevent danger using live data and user participation.
