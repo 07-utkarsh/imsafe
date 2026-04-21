@@ -6,6 +6,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -161,6 +162,32 @@ export default function SettingsScreen() {
       </Text>
 
       <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>
+        Privacy & SOS behavior
+      </Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <ToggleRow
+          icon="users"
+          title="Share SOS with the community"
+          body="When you trigger SOS, people nearby see your alert in their Live Feed and can come help."
+          value={profile.shareWithCommunity !== false}
+          onChange={(v) => updateProfile({ shareWithCommunity: v })}
+        />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <ToggleRow
+          icon="mic"
+          title="Auto-record audio during SOS"
+          body="Records to your phone only. Useful as evidence after the fact."
+          value={profile.recordAudioOnSos !== false}
+          onChange={(v) => updateProfile({ recordAudioOnSos: v })}
+        />
+      </View>
+
+      <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>
         About
       </Text>
       <View
@@ -210,6 +237,43 @@ export default function SettingsScreen() {
         I'm Safe · stay aware, stay together.
       </Text>
     </ScrollView>
+  );
+}
+
+function ToggleRow({
+  icon,
+  title,
+  body,
+  value,
+  onChange,
+}: {
+  icon: keyof typeof Feather.glyphMap;
+  title: string;
+  body: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  const colors = useColors();
+  return (
+    <View style={rowStyles.wrap}>
+      <View style={[rowStyles.iconWrap, { backgroundColor: colors.secondary }]}>
+        <Feather name={icon} size={16} color={colors.primary} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[rowStyles.title, { color: colors.foreground }]}>
+          {title}
+        </Text>
+        <Text style={[rowStyles.body, { color: colors.mutedForeground }]}>
+          {body}
+        </Text>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ false: colors.border, true: colors.primary }}
+        thumbColor="#FFFFFF"
+      />
+    </View>
   );
 }
 
@@ -303,6 +367,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     fontSize: 14,
   },
+  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 4 },
   holdRow: { flexDirection: "row", gap: 8 },
   holdBtn: {
     flex: 1,

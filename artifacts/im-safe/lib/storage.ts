@@ -10,6 +10,9 @@ export type Review = {
   lng: number;
   timestamp: number;
   author?: string;
+  verified?: boolean;
+  reports?: number;
+  source?: "local" | "community";
 };
 
 export type Contact = {
@@ -24,6 +27,8 @@ export type Profile = {
   phone?: string;
   signedIn?: boolean;
   sosHoldDurationMs: number;
+  shareWithCommunity?: boolean;
+  recordAudioOnSos?: boolean;
 };
 
 const KEYS = {
@@ -36,6 +41,8 @@ const KEYS = {
 export const DEFAULT_PROFILE: Profile = {
   name: undefined,
   sosHoldDurationMs: 2000,
+  shareWithCommunity: true,
+  recordAudioOnSos: true,
 };
 
 export function uid(): string {

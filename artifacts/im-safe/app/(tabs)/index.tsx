@@ -28,7 +28,8 @@ export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { coords, status, placeLabel, request, refresh } = useLocation();
-  const { reviews, profile, addReview, seedIfNeeded, hydrated } = useApp();
+  const { reviews, profile, addReview, seedIfNeeded, hydrated, refreshCommunity } =
+    useApp();
   const [submitOpen, setSubmitOpen] = useState(false);
 
   useEffect(() => {
@@ -36,6 +37,12 @@ export default function HomeScreen() {
       seedIfNeeded(coords.lat, coords.lng);
     }
   }, [coords, hydrated, reviews.length, seedIfNeeded]);
+
+  useEffect(() => {
+    if (!coords) return;
+    void refreshCommunity(coords.lat, coords.lng);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coords?.lat.toFixed(3), coords?.lng.toFixed(3)]);
 
   const nearby = useMemo(() => {
     if (!coords) return [];
@@ -117,6 +124,47 @@ export default function HomeScreen() {
       </View>
 
       <BottomSheet peekHeight={peekHeight} expandedHeight={expandedHeight}>
+        {safety.rating === "unsafe" ? (
+          <View
+            style={[
+              styles.warning,
+              {
+                backgroundColor: colors.unsafeSoft,
+                borderColor: colors.unsafe,
+              },
+            ]}
+          >
+            <Feather name="alert-triangle" size={16} color={colors.unsafe} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.warningTitle, { color: colors.unsafe }]}>
+                Heads up — this area is flagged unsafe
+              </Text>
+              <Text
+                style={[styles.warningBody, { color: colors.unsafe }]}
+              >
+                Consider taking a busier route or sharing your live location
+                with someone you trust.
+              </Text>
+            </View>
+          </View>
+        ) : safety.rating === "moderate" ? (
+          <View
+            style={[
+              styles.warning,
+              {
+                backgroundColor: colors.moderateSoft,
+                borderColor: colors.moderate,
+              },
+            ]}
+          >
+            <Feather name="info" size={16} color={colors.moderate} />
+            <Text
+              style={[styles.warningBody, { color: colors.moderate, flex: 1 }]}
+            >
+              Stay aware. Recent reviews mention some concerns nearby.
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.sheetHeader}>
           <View style={{ flex: 1 }}>
             <Text
@@ -310,6 +358,27 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: 16,
     paddingBottom: 40,
+  },
+  warning: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginHorizontal: 16,
+    marginTop: 4,
+    marginBottom: 6,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  warningTitle: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 13,
+  },
+  warningBody: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 2,
   },
   empty: {
     alignItems: "center",

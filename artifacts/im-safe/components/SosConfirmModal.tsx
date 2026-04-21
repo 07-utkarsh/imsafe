@@ -17,6 +17,8 @@ export type SosActions = {
   onWhatsAppPrimary: () => void;
   onSystemShare: () => void;
   onCopy: () => void;
+  onCalmMode: () => void;
+  onStopRecording?: () => void;
 };
 
 export function SosConfirmModal({
@@ -27,6 +29,8 @@ export function SosConfirmModal({
   locationLabel,
   smsStatus,
   copied,
+  recording,
+  communityShared,
   actions,
 }: {
   visible: boolean;
@@ -36,6 +40,8 @@ export function SosConfirmModal({
   locationLabel: string | null;
   smsStatus: "sent" | "cancelled" | "unavailable" | "unknown";
   copied: boolean;
+  recording?: boolean;
+  communityShared?: boolean;
   actions: SosActions;
 }) {
   const colors = useColors();
@@ -142,6 +148,45 @@ export function SosConfirmModal({
               body="Use the system share sheet for Telegram, Signal, email, and more."
               actionLabel="Open share"
               onPress={actions.onSystemShare}
+            />
+
+            {recording ? (
+              <ChannelCard
+                icon="mic"
+                tone="sos"
+                title="Audio recording in progress"
+                body="Saving evidence locally on your phone. Stops automatically when you're safe."
+                actionLabel="Stop recording"
+                onPress={actions.onStopRecording ?? (() => {})}
+                disabled={!actions.onStopRecording}
+              />
+            ) : null}
+
+            {communityShared ? (
+              <View
+                style={[
+                  styles.locRow,
+                  { backgroundColor: colors.unsafeSoft, marginTop: 10 },
+                ]}
+              >
+                <Feather name="users" size={14} color={colors.sos} />
+                <Text
+                  style={[styles.locText, { color: colors.sos }]}
+                  numberOfLines={2}
+                >
+                  Nearby members of the community can now see your alert in
+                  their feed.
+                </Text>
+              </View>
+            ) : null}
+
+            <ChannelCard
+              icon="heart"
+              tone="primary"
+              title="Calm Mode"
+              body="Step-by-step guidance: breathing, what to do next, and how to stay safe while help arrives."
+              actionLabel="Open Calm Mode"
+              onPress={actions.onCalmMode}
             />
 
             <Pressable

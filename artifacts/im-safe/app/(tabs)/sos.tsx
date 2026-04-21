@@ -1,5 +1,6 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useMemo, useState } from "react";
+import { router } from "expo-router";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -14,6 +15,7 @@ import { SosConfirmModal } from "@/components/SosConfirmModal";
 import { useApp } from "@/context/AppContext";
 import { useLocation } from "@/context/LocationContext";
 import { useColors } from "@/hooks/useColors";
+import { startSosRecording, type RecordingHandle } from "@/lib/audio";
 import {
   broadcastSos,
   buildSosPayload,
@@ -26,13 +28,16 @@ import {
 export default function SosScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { contacts, profile } = useApp();
+  const { contacts, profile, broadcastCommunityAlert } = useApp();
   const { coords, refresh, placeLabel } = useLocation();
   const [open, setOpen] = useState(false);
   const [smsStatus, setSmsStatus] = useState<
     "sent" | "cancelled" | "unavailable" | "unknown"
   >("unknown");
   const [copied, setCopied] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const recRef = useRef<RecordingHandle | null>(null);
+  const [communityShared, setCommunityShared] = useState(false);
 
   const primary = useMemo(
     () => contacts.find((c) => c.isPrimary) ?? contacts[0] ?? null,
@@ -46,12 +51,44 @@ export default function SosScreen() {
   };
 
   const onTrigger = async () => {
-    const payload = await currentPayload();
-    if (!payload) return;
+    const c = (await refresh()) ?? coords;
+    if (!c) return;
+    const payload = buildSosPayload(contacts, c, profile.name);
+
+    // Kick off audio recording in parallel (best-effort)
+    if (profile.recordAudioOnSos !== false && !recRef.current) {
+      void (async () => {
+        const handle = await startSosRecording();
+        if (handle) {
+          recRef.current = handle;
+          setRecording(true);
+        }
+      })();
+    }
+
+    // Broadcast to community feed in parallel (best-effort)
+    if (profile.shareWithCommunity !== false) {
+      void broadcastCommunityAlert(c, payload.message).then(() =>
+        setCommunityShared(true),
+      );
+    }
+
     const result = await broadcastSos(payload);
     setSmsStatus(result.sms);
     setCopied(result.clipboard);
     setOpen(true);
+  };
+
+  const onStopRecording = async () => {
+    if (!recRef.current) return;
+    await recRef.current.stop();
+    recRef.current = null;
+    setRecording(false);
+  };
+
+  const onOpenCalmMode = () => {
+    setOpen(false);
+    router.push("/calm");
   };
 
   const onResendSms = async () => {
@@ -174,12 +211,16 @@ export default function SosScreen() {
         locationLabel={placeLabel}
         smsStatus={smsStatus}
         copied={copied}
+        recording={recording}
+        communityShared={communityShared}
         actions={{
           onResendSms,
           onCallPrimary,
           onWhatsAppPrimary,
           onSystemShare,
           onCopy,
+          onCalmMode: onOpenCalmMode,
+          onStopRecording: recording ? onStopRecording : undefined,
         }}
       />
     </ScrollView>
