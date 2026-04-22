@@ -29,6 +29,8 @@ export type Profile = {
   sosHoldDurationMs: number;
   shareWithCommunity?: boolean;
   recordAudioOnSos?: boolean;
+  voiceListenerEnabled?: boolean;
+  safeWord?: string;
 };
 
 const KEYS = {
@@ -43,6 +45,8 @@ export const DEFAULT_PROFILE: Profile = {
   sosHoldDurationMs: 2000,
   shareWithCommunity: true,
   recordAudioOnSos: true,
+  voiceListenerEnabled: false,
+  safeWord: "help me",
 };
 
 export function uid(): string {

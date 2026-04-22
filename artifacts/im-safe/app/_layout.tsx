@@ -15,6 +15,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { VoiceWatcher } from "@/components/VoiceWatcher";
 import { AppProvider } from "@/context/AppContext";
 import { LocationProvider } from "@/context/LocationContext";
 
@@ -62,6 +63,7 @@ export default function RootLayout() {
               <AppProvider>
                 <LocationProvider>
                   <StatusBar style="dark" />
+                  <VoiceWatcher />
                   <RootLayoutNav />
                 </LocationProvider>
               </AppProvider>

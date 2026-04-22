@@ -29,6 +29,16 @@ export default function SettingsScreen() {
   const { profile, updateProfile, signOut, contacts, reviews } = useApp();
   const [name, setName] = useState(profile.name ?? "");
   const [savedHint, setSavedHint] = useState(false);
+  const [safeWord, setSafeWord] = useState(profile.safeWord ?? "help me");
+  const [safeWordSaved, setSafeWordSaved] = useState(false);
+
+  const saveSafeWord = async () => {
+    const trimmed = safeWord.trim();
+    if (!trimmed) return;
+    await updateProfile({ safeWord: trimmed });
+    setSafeWordSaved(true);
+    setTimeout(() => setSafeWordSaved(false), 1400);
+  };
 
   const saveName = async () => {
     await updateProfile({ name: name.trim() || undefined });
@@ -186,6 +196,75 @@ export default function SettingsScreen() {
           onChange={(v) => updateProfile({ recordAudioOnSos: v })}
         />
       </View>
+
+      <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>
+        Voice-activated SOS
+      </Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <ToggleRow
+          icon="mic"
+          title="Listen for my safe word"
+          body={
+            Platform.OS === "web"
+              ? "Your phone listens in the background. Saying the safe word triggers SOS automatically."
+              : "Available in a custom build. In Expo Go preview, use the web version to test."
+          }
+          value={!!profile.voiceListenerEnabled}
+          onChange={(v) => updateProfile({ voiceListenerEnabled: v })}
+        />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <View style={{ paddingVertical: 12, gap: 8 }}>
+          <Text style={[rowStyles.title, { color: colors.foreground }]}>
+            Safe word or phrase
+          </Text>
+          <Text style={[rowStyles.body, { color: colors.mutedForeground }]}>
+            Pick something natural you'd say in trouble — e.g. "help me" or
+            "code red".
+          </Text>
+          <View
+            style={{
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: 12,
+              backgroundColor: colors.background,
+              paddingHorizontal: 12,
+              marginTop: 4,
+            }}
+          >
+            <TextInput
+              value={safeWord}
+              onChangeText={setSafeWord}
+              placeholder="help me"
+              placeholderTextColor={colors.mutedForeground}
+              autoCapitalize="none"
+              style={[styles.input, { color: colors.foreground }]}
+            />
+          </View>
+          <Pressable
+            onPress={saveSafeWord}
+            style={({ pressed }) => [
+              styles.saveBtn,
+              {
+                backgroundColor: colors.primary,
+                opacity: pressed ? 0.9 : 1,
+                marginTop: 4,
+              },
+            ]}
+          >
+            <Text style={styles.saveLabel}>
+              {safeWordSaved ? "Safe word saved" : "Save safe word"}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+      <Text style={[styles.helper, { color: colors.mutedForeground }]}>
+        Your phone listens on-device. Audio is never uploaded.
+      </Text>
 
       <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>
         About
